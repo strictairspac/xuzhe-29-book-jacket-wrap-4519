@@ -14,6 +14,32 @@ export type Result = { headline: string; summary: string; metrics: Metric[]; fin
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
-export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+
+/** 签发需要核对的纸样规格与参检文字框，随校样一并留存。 */
+export type RunSource = { parameters: Parameters; items: Item[] }
+export type Proof = {
+  id: string
+  at: string
+  scenario: string
+  parameters: Parameters
+  inputs: string[]
+  /** 演算时核对的纸样规格与文字框坐标。 */
+  source: RunSource
+  result: Result
+}
+export type Handoff = {
+  id: string
+  runId: string
+  at: string
+  note: string
+  /** 签发当时核对并锁存的规格与文字框坐标。 */
+  source: RunSource
+  /** 签发当时锁存的演算结果，导出与展示不再受后续改稿影响。 */
+  result: Result
+}
+
+/** 跨标签页共享的稿件、演算记录与已存纸样规格。rev / writer 用于合并并发提交。 */
+export type State = { items: Item[]; proofs: Proof[]; handoffs: Handoff[]; spec: Parameters; rev: number; writer: string }
+
+/** 页面读取的状态：共享内容叠加当前标签页的演示身份。身份只在本标签页生效。 */
+export type TabState = State & { role: Role }

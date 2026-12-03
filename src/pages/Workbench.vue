@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { meta } from '../core/workspace'
+import { proofStaleReason } from '../core/storage'
 import { controls, scenarios } from '../domain/controls'
 import { useWorkspace, workspace } from '../store'
 import FieldInput from '../components/FieldInput.vue'
@@ -13,7 +14,8 @@ const scenarioIndex = ref(0)
 const values = ref({ ...scenarios[0].values })
 const excluded = ref<string[]>([])
 const error = ref('')
-const run = computed(() => app.state.runs[0])
+const run = computed(() => app.state.proofs[0])
+const stale = computed(() => run.value ? proofStaleReason(run.value, app.state) : '')
 function choose(index: number) {
   scenarioIndex.value = index
   values.value = { ...scenarios[index].values }
@@ -22,9 +24,9 @@ function choose(index: number) {
 function toggle(id: string) {
   excluded.value = excluded.value.includes(id) ? excluded.value.filter(value => value !== id) : [...excluded.value, id]
 }
-function submit() {
+async function submit() {
   const selected = app.state.items.filter(item => !excluded.value.includes(item.id)).map(item => item.id)
-  error.value = workspace.run(values.value, scenarios[scenarioIndex.value].name, selected)
+  error.value = await workspace.run(values.value, scenarios[scenarioIndex.value].name, selected)
 }
 </script>
 
@@ -46,7 +48,10 @@ function submit() {
         </div>
         <p v-if="error" class="feedback" role="alert">{{ error }}</p>
       </form>
-      <ResultPanel v-if="run" :result="run.result" />
+      <div v-if="run" class="result-stack">
+        <p v-if="stale" class="feedback" role="status">{{ stale }}</p>
+        <ResultPanel :result="run.result" />
+      </div>
       <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
     </div>
   </main>
